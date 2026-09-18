@@ -44,6 +44,7 @@ globalThis.addEventListener('message', (event: MessageEvent<DoomWorkerRequest>) 
           isLatestFrameSent = false;
           sendLatestFrame(tickElapsedMs);
         },
+        onAudioEvent: (audioEvent, transfer) => post({ kind: 'audio', event: audioEvent }, transfer),
         onQuit: () => post({ kind: 'quit' }),
         onError: (message) => post({ kind: 'error', message }),
       })

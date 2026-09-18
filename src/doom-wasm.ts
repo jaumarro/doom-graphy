@@ -1,4 +1,5 @@
 import { findDoomKeyCode } from './doom-keys';
+import type { DoomAudioEvent } from './doom-worker.types';
 
 /** One frame the game drew: `width × height` pixels, four bytes each in BGRA order, rows from the top. */
 export interface DoomFrame {
@@ -20,6 +21,8 @@ export interface DoomCallbacks {
    * calls, so copy it if you keep it past the call.
    */
   onFrame: (frame: DoomFrame, tickElapsedMs: number) => void;
+  /** A sound or music instruction; `transfer` lists buffers the event owns and can move rather than copy. */
+  onAudioEvent: (event: DoomAudioEvent, transfer: Transferable[]) => void;
   /** The player confirmed Quit Game; the tick loop has stopped. */
   onQuit: () => void;
   /** The game crashed mid-tick; the tick loop has stopped. */
@@ -56,7 +59,10 @@ const readExportedFunction = (exports: WebAssembly.Exports, name: string): WasmF
   return value;
 };
 
-/** Loads the doom.wasm sound build (shareware WAD embedded), starts its 35 Hz tick loop and reports every frame. */
+/**
+ * Loads the doom.wasm sound build (shareware WAD embedded), starts its 35 Hz tick loop and reports every frame and
+ * every sound and music instruction through `callbacks`.
+ */
 export const startDoom = async (wasmUrl: string, callbacks: DoomCallbacks): Promise<DoomGame> => {
   const response = await fetch(wasmUrl);
   if (!response.ok) {
@@ -68,6 +74,7 @@ export const startDoom = async (wasmUrl: string, callbacks: DoomCallbacks): Prom
   let memory: WebAssembly.Memory | null = null;
   let tickStartedAtMs = performance.now();
   const frame: DoomFrame = { width: 0, height: 0, bgra: new Uint8Array(0) };
+  const sentLumpNumbers = new Set<number>();
   const decoder = new TextDecoder();
 
   const readExports = (): WebAssembly.Exports => {
@@ -84,6 +91,7 @@ export const startDoom = async (wasmUrl: string, callbacks: DoomCallbacks): Prom
   };
   const readText = (pointer: number, length: number) =>
     decoder.decode(new Uint8Array(readMemory().buffer, pointer, length));
+  const copyBytes = (pointer: number, length: number) => readMemory().buffer.slice(pointer, pointer + length);
 
   const wasiImports = Object.fromEntries(
     WASI_FUNCTION_NAMES.map((name) => [
@@ -116,18 +124,38 @@ export const startDoom = async (wasmUrl: string, callbacks: DoomCallbacks): Prom
         callbacks.onFrame(frame, performance.now() - tickStartedAtMs);
       },
     },
-    // The sound build requires these imports; the game plays silently until something handles them.
     sound: {
-      startSound: () => undefined,
-      updateSoundParams: () => undefined,
-      stopSound: () => undefined,
+      startSound: (
+        channel: number,
+        lumpNumber: number,
+        samplesPointer: number,
+        sampleCount: number,
+        sampleRate: number,
+        volume: number,
+        separation: number
+      ) => {
+        const isLumpNew = !sentLumpNumbers.has(lumpNumber);
+        const samples = isLumpNew ? copyBytes(samplesPointer, sampleCount) : null;
+        const transfer = samples ? [samples] : [];
+        sentLumpNumbers.add(lumpNumber);
+        callbacks.onAudioEvent(
+          { kind: 'sound-start', channel, lumpNumber, samples, sampleRate, volume, separation },
+          transfer
+        );
+      },
+      updateSoundParams: (channel: number, volume: number, separation: number) =>
+        callbacks.onAudioEvent({ kind: 'sound-update', channel, volume, separation }, []),
+      stopSound: (channel: number) => callbacks.onAudioEvent({ kind: 'sound-stop', channel }, []),
     },
     music: {
-      playSong: () => undefined,
-      stopSong: () => undefined,
-      pauseSong: () => undefined,
-      resumeSong: () => undefined,
-      setMusicVolume: () => undefined,
+      playSong: (midiPointer: number, length: number, looping: number) => {
+        const midi = copyBytes(midiPointer, length);
+        callbacks.onAudioEvent({ kind: 'song-play', midi, isLooping: looping !== 0 }, [midi]);
+      },
+      stopSong: () => callbacks.onAudioEvent({ kind: 'song-stop' }, []),
+      pauseSong: () => callbacks.onAudioEvent({ kind: 'song-pause' }, []),
+      resumeSong: () => callbacks.onAudioEvent({ kind: 'song-resume' }, []),
+      setMusicVolume: (volume: number) => callbacks.onAudioEvent({ kind: 'music-volume', volume }, []),
     },
     console: {
       onInfoMessage: (pointer: number, length: number) => console.info('[doom]', readText(pointer, length)),

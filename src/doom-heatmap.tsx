@@ -29,6 +29,7 @@ import { LiveTileProvider, LiveTileTooltip } from './live-tile-tooltip';
 import { ChromeHeightContext, MEASURED_CHROME_SLOTS } from './measured-chrome-slots';
 import { type DoomSession, startDoomWorker } from './start-doom-worker';
 import { svgPathTileRenderer } from './tile-renderers';
+import { SOUND_TOGGLE_ATTRIBUTES, useDoomAudio } from './use-doom-audio';
 import { useDoomKeyboard } from './use-doom-keyboard';
 import { useFrameData, useRendersPerSecond } from './use-frame-data';
 
@@ -71,6 +72,16 @@ const resolveChromeBandPx = (heightPx: number, gapPx: number) => {
     return 0;
   }
   return heightPx + gapPx;
+};
+
+const describeSoundState = (isAudioUnlocked: boolean, isMuted: boolean) => {
+  if (!isAudioUnlocked) {
+    return 'Sound · click to enable';
+  }
+  if (isMuted) {
+    return 'Sound off';
+  }
+  return 'Sound on';
 };
 
 const describeSharpDetail = (windowSize: WindowSize) => {
@@ -118,12 +129,14 @@ export const DoomHeatmap = () => {
   );
   const frameRef = useRef<DoomFrame | null>(null);
   const sessionRef = useRef<DoomSession | null>(null);
+  const { handleAudioEvent, isAudioUnlocked, isMuted, toggleSound } = useDoomAudio();
 
   useEffect(() => {
     const session = startDoomWorker(DOOM_WASM_URL, {
       onFrame: (frame) => {
         frameRef.current = frame;
       },
+      onAudioEvent: handleAudioEvent,
       onQuit: () => window.location.assign(GRAPHY_URL),
       onError: setGameError,
     });
@@ -134,7 +147,7 @@ export const DoomHeatmap = () => {
       sessionRef.current = null;
       frameRef.current = null;
     };
-  }, []);
+  }, [handleAudioEvent]);
 
   const applyPreset = useCallback((preset: Preset) => {
     setWindowSize(preset.windowSize);
@@ -269,6 +282,18 @@ export const DoomHeatmap = () => {
             </li>
           ))}
         </ul>
+
+        <div className={layoutStyles.statusLine}>
+          <button
+            {...SOUND_TOGGLE_ATTRIBUTES}
+            className={layoutStyles.soundToggle}
+            type="button"
+            aria-pressed={isAudioUnlocked && !isMuted}
+            onClick={toggleSound}
+          >
+            {describeSoundState(isAudioUnlocked, isMuted)}
+          </button>
+        </div>
       </div>
 
       <section className={layoutStyles.proof}>
@@ -353,7 +378,7 @@ export const DoomHeatmap = () => {
           <a href="https://github.com/ozkl/doomgeneric" target="_blank" rel="noreferrer">
             doomgeneric
           </a>
-          , running the DOOM shareware episode by id Software. Title font:{' '}
+          , running the DOOM shareware episode by id Software. Music through libADLMIDI (LGPL). Title font:{' '}
           <a href="https://www.fontspace.com/doom-2016-font-f43672" target="_blank" rel="noreferrer">
             DOOM 2016 by HK Fonts
           </a>
