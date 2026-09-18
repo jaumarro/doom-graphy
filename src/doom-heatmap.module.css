@@ -1,0 +1,361 @@
+@font-face {
+  font-family: 'DOOM 2016 Text';
+  src: url('./fonts/doom-2016-text.ttf') format('truetype');
+  font-display: swap;
+}
+
+.page {
+  min-height: 100vh;
+  display: grid;
+  /* safe: when the page is narrower than the screen, overflow goes right, where it can be scrolled to. */
+  place-content: safe center;
+  justify-items: center;
+  gap: 72px;
+  padding: 40px 24px 56px;
+  box-sizing: border-box;
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 18%) 0 2px, transparent 2px 4px),
+    radial-gradient(ellipse at 50% 25%, #4a0d05 0%, #1c0502 45%, #070100 100%);
+  color: #d8c8a8;
+  font-family: 'Courier New', ui-monospace, monospace;
+  font-size: 15px;
+}
+
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: 32px;
+}
+
+.header {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: 'DOOM 2016 Text', Impact, Haettenschweiler, 'Arial Narrow Bold', 'Arial Black', sans-serif;
+  font-weight: normal;
+  font-size: 220px;
+  line-height: 0.88;
+  /* Any letter spacing stops browsers forming the ligature that draws the logo. */
+  letter-spacing: 0;
+  font-variant-ligatures: common-ligatures;
+  background: linear-gradient(#ffe36e 0%, #ffa000 35%, #d42300 68%, #5c0700 100%);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 5px 0 #2a0400) drop-shadow(0 0 22px rgb(255 60 0 / 40%));
+  transform: perspective(420px) rotateX(14deg);
+}
+
+.subtitle {
+  margin: 0;
+  color: #eadbb6;
+  font-family: 'DOOM 2016 Text', Impact, Haettenschweiler, 'Arial Narrow Bold', 'Arial Black', sans-serif;
+  font-size: 34px;
+  letter-spacing: 2px;
+  text-shadow:
+    0 3px 0 #2a0400,
+    0 0 18px rgb(255 60 0 / 45%);
+  text-transform: uppercase;
+}
+
+.controls {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 18px;
+  color: #eadbb6;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+}
+
+.toolbarGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toolbarLabel {
+  margin-right: 4px;
+  color: #8c7a5c;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.preset {
+  padding: 7px 14px;
+  border: 3px solid;
+  border-color: #7d7367 #191714 #191714 #7d7367;
+  background: linear-gradient(#4b453e, #2a2622);
+  color: #d8c8a8;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.preset:hover:not(:disabled) {
+  color: #ffcc33;
+}
+
+.preset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.preset[aria-pressed='true'] {
+  border-color: #d8492c #2a0400 #2a0400 #d8492c;
+  background: linear-gradient(#931e06, #470902);
+  box-shadow: 0 0 14px rgb(255 50 0 / 50%);
+  color: #ffe36e;
+}
+
+.help {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #8c7a5c;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.key {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 7px;
+  border: 1px solid #6b6258;
+  border-bottom-width: 3px;
+  background: #2a2622;
+  color: #ffcc33;
+  font-family: inherit;
+}
+
+.statusLine {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 28px;
+  color: #8c7a5c;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gamepadStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gamepadStatus[data-connected='true'] {
+  color: #9be36b;
+}
+
+.gamepadIcon {
+  width: 20px;
+  height: 20px;
+}
+
+.gamepadStatus[data-connected='true'] .gamepadIcon {
+  animation: gamepad-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes gamepad-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gamepadStatus[data-connected='true'] .gamepadIcon {
+    animation: none;
+  }
+}
+
+.soundToggle {
+  padding: 1px 8px;
+  border: 1px solid #6b6258;
+  border-bottom-width: 3px;
+  background: #2a2622;
+  color: #8c7a5c;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.soundToggle:hover,
+.soundToggle[aria-pressed='true'] {
+  color: #ffcc33;
+}
+
+.proof {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  max-width: 1040px;
+}
+
+.proofTitle {
+  margin: 0;
+  color: #ffcc33;
+  font-family: 'DOOM 2016 Text', Impact, Haettenschweiler, 'Arial Narrow Bold', 'Arial Black', sans-serif;
+  font-size: 64px;
+  font-weight: normal;
+  letter-spacing: 2px;
+  text-shadow:
+    0 4px 0 #2a0400,
+    0 0 20px rgb(255 60 0 / 40%);
+  text-transform: uppercase;
+}
+
+.hoodIntro {
+  max-width: 720px;
+  margin: 0;
+  color: #d8c8a8;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.hoodColumns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.code {
+  margin: 0;
+  padding: 14px 16px;
+  border: 2px solid;
+  border-color: #0e0d0b #6b6258 #6b6258 #0e0d0b;
+  background: #120f0c;
+  color: #ffcc33;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.dataTable {
+  border-collapse: collapse;
+  color: #d8c8a8;
+  font-size: 14px;
+}
+
+.dataTable caption {
+  margin-bottom: 6px;
+  color: #8c7a5c;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dataTable th,
+.dataTable td {
+  padding: 4px 12px;
+  border-bottom: 1px solid #2a2622;
+  text-align: left;
+}
+
+.dataTable th {
+  color: #8c7a5c;
+  font-weight: normal;
+}
+
+.swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  border: 1px solid #000000;
+  vertical-align: middle;
+}
+
+.proofLinks {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.proofLinks a {
+  color: #ffcc33;
+}
+
+.credits {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  max-width: 760px;
+  color: #a08a66;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.credits p {
+  margin: 0;
+}
+
+.credits a {
+  color: #b89c6d;
+}
+
+.credits .byline {
+  margin-bottom: 12px;
+  color: #eadbb6;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.credits .byline a {
+  color: #ffcc33;
+}
+
+.screen {
+  border: 8px solid;
+  border-color: #6f665a #24211d #24211d #6f665a;
+  outline: 2px solid #000000;
+  background: #000000;
+  box-shadow: 0 0 48px rgb(255 40 0 / 35%);
+}
+
+.pointerSurface {
+  width: 100%;
+  height: 100%;
+}
+
+.message {
+  padding: 16px;
+  color: #b89c6d;
+  text-transform: uppercase;
+}
+
+.errorMessage {
+  padding: 16px;
+  color: #ff4d2e;
+}
