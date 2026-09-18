@@ -55,7 +55,7 @@ const KEY_HINTS: readonly ControlHint[] = [
   { keys: ['W', 'S'], action: 'move' },
   { keys: ['A', 'D'], action: 'turn' },
   { keys: ['Q', 'E'], action: 'strafe' },
-  { keys: ['F'], action: 'fire' },
+  { keys: ['Right Shift'], action: 'fire' },
   { keys: ['Space'], action: 'use' },
   { keys: ['[', ']'], action: 'weapon' },
   { keys: ['Esc'], action: 'menu' },

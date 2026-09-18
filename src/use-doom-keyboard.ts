@@ -27,6 +27,23 @@ const isFocusedControlKey = (event: KeyboardEvent) => {
   return isControl && CONTROL_KEYS.has(event.key);
 };
 
+// The key DOOM fires with. Right Shift sends it, since Ctrl+W (fire while moving) closes the tab on Windows and Linux.
+const FIRE_KEY = 'Control';
+
+/**
+ * The key the game receives for a browser key press, or null for one it ignores. `event.key` names both Shifts
+ * 'Shift', so the physical key tells Right Shift (fire) from Left Shift (run).
+ */
+const resolveGameKey = (event: KeyboardEvent): string | null => {
+  if (event.code === 'ShiftRight') {
+    return FIRE_KEY;
+  }
+  if (event.key === 'Control') {
+    return null;
+  }
+  return event.key;
+};
+
 /**
  * Forwards window key presses to the game, even while a control has focus, so touching a control never leaves the
  * game deaf. Browser shortcuts (Cmd held), editing a focused number field and operating a focused control are left
@@ -42,12 +59,16 @@ export const useDoomKeyboard = (sessionRef: { current: DoomSession | null }) => 
       if (event.metaKey || isNumberFieldEdit(event) || isFocusedControlKey(event)) {
         return;
       }
+      const gameKey = resolveGameKey(event);
+      if (gameKey === null) {
+        return;
+      }
       const isDown = event.type === 'keydown';
-      if (!sessionRef.current?.pressKey(event.key, isDown)) {
+      if (!sessionRef.current?.pressKey(gameKey, isDown)) {
         return;
       }
       if (isDown) {
-        heldKeysByCode.set(event.code, event.key);
+        heldKeysByCode.set(event.code, gameKey);
       } else {
         heldKeysByCode.delete(event.code);
       }

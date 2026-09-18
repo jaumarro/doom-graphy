@@ -31,8 +31,6 @@ export const SPECIAL_KEY_CODES: ReadonlyMap<string, number> = new Map([
   ['e', DOOM_KEY_CODE.strafeRight],
   [',', DOOM_KEY_CODE.strafeLeft],
   ['.', DOOM_KEY_CODE.strafeRight],
-  // F fires too, since Ctrl+W (fire while moving) closes the tab on Windows and Linux.
-  ['f', DOOM_KEY_CODE.fire],
   ['Control', DOOM_KEY_CODE.fire],
   [' ', DOOM_KEY_CODE.use],
   ['Shift', DOOM_KEY_CODE.shift],
