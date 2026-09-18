@@ -35,7 +35,7 @@ import { useDoomGamepad } from './use-doom-gamepad';
 import { useDoomKeyboard } from './use-doom-keyboard';
 import { useFrameData, useRendersPerSecond } from './use-frame-data';
 
-// Not committed: GPL-2.0, embeds the shareware WAD, and is patched to play sound. Build it into this folder.
+// Not committed: GPL-2.0, embeds the shareware WAD, and is patched to play sound. `pnpm install` downloads it here.
 const DOOM_WASM_URL = new URL('./doom.wasm', import.meta.url).href;
 
 // Quitting DOOM from its menu leads here.

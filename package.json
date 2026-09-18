@@ -10,7 +10,9 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "fetch:doom": "node scripts/fetch-doom-assets.js",
+    "postinstall": "node scripts/fetch-doom-assets.js"
   },
   "dependencies": {
     "@graphysdk/react": "1.9.0-beta.1789480282040",

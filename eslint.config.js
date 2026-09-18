@@ -19,5 +19,6 @@ export default tseslint.config(
       },
     },
   },
-  { files: ['*.js'], ...tseslint.configs.disableTypeChecked }
+  { files: ['*.js', 'scripts/**/*.js'], ...tseslint.configs.disableTypeChecked },
+  { files: ['scripts/**/*.js'], languageOptions: { globals: globals.node } }
 );
