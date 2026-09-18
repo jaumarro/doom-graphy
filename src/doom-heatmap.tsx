@@ -1,9 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { type Data, GraphProvider, GraphRenderer } from '@graphysdk/react';
 
 import type { TileGrid } from './doom-frame.utils';
 import layoutStyles from './doom-heatmap.module.css';
+import {
+  DEFAULT_PRESET,
+  type Detail,
+  findActiveDetail,
+  findWindowPresets,
+  type Preset,
+  resolveTileSizePx,
+  SMOOTH_FRAMES_PER_SECOND,
+  WINDOW_PRESETS,
+  type WindowSize,
+} from './doom-presets';
 import { CHART_PADDING_PX, CHART_TYPES, type ChartType, createDoomSpec, SPEC_SNIPPETS } from './doom-spec';
 import type { DoomFrame } from './doom-wasm';
 import { type DoomSession, startDoomWorker } from './start-doom-worker';
@@ -19,16 +30,6 @@ const GRAPHY_URL = 'https://graphy.dev';
 
 // Graphy freezes a provider's renderer registry when it mounts, so this array must keep its identity.
 const TILE_RENDERER_PLUGINS = [svgPathTileRenderer];
-
-// 160×100 = 16,000 tiles.
-const WINDOW_WIDTH_PX = 640;
-const WINDOW_HEIGHT_PX = 400;
-const TILE_SIZE_PX = 4;
-
-const GRID: TileGrid = {
-  columnCount: Math.floor(WINDOW_WIDTH_PX / TILE_SIZE_PX),
-  rowCount: Math.floor(WINDOW_HEIGHT_PX / TILE_SIZE_PX),
-};
 
 interface ControlHint {
   keys: readonly string[];
@@ -46,6 +47,19 @@ const KEY_HINTS: readonly ControlHint[] = [
 ];
 
 const DATA_PREVIEW_ROW_COUNT = 6;
+
+const resolveTileGrid = (windowSize: WindowSize, tileSizePx: number): TileGrid => ({
+  columnCount: Math.floor(windowSize.widthPx / tileSizePx),
+  rowCount: Math.floor(windowSize.heightPx / tileSizePx),
+});
+
+const describeSharpDetail = (windowSize: WindowSize) => {
+  const sharp = findWindowPresets(windowSize)?.sharp;
+  if (!sharp) {
+    return 'Sharp';
+  }
+  return `Sharp · ~${sharp.framesPerSecond} fps`;
+};
 
 /** Rows for the tiles right of the screen's centre, so the live preview shows the scene rather than a black corner. */
 const pickPreviewRows = (data: Data, grid: TileGrid) => {
@@ -72,6 +86,8 @@ const renderKeyCaps = (keys: readonly string[]) =>
 
 /** The demo page: DOOM runs in a worker and every frame it draws is rendered as a Graphy heatmap. */
 export const DoomHeatmap = () => {
+  const [windowSize, setWindowSize] = useState<WindowSize>(DEFAULT_PRESET.windowSize);
+  const [tileSizePx, setTileSizePx] = useState(DEFAULT_PRESET.tileSizePx);
   const [chartType, setChartType] = useState<ChartType>('heatmap');
   const [gameError, setGameError] = useState<string | null>(null);
   const frameRef = useRef<DoomFrame | null>(null);
@@ -94,15 +110,30 @@ export const DoomHeatmap = () => {
     };
   }, []);
 
+  const applyPreset = useCallback((preset: Preset) => {
+    setWindowSize(preset.windowSize);
+    setTileSizePx(preset.tileSizePx);
+  }, []);
+
   useDoomKeyboard(sessionRef);
-  const spec = useMemo(() => createDoomSpec(GRID, chartType, TILE_SIZE_PX), [chartType]);
-  const { data, sampledFrameCountRef } = useFrameData(frameRef, sessionRef, GRID);
+  const grid = useMemo(() => resolveTileGrid(windowSize, tileSizePx), [windowSize, tileSizePx]);
+  const spec = useMemo(() => createDoomSpec(grid, chartType, tileSizePx), [grid, chartType, tileSizePx]);
+  const { data, sampledFrameCountRef } = useFrameData(frameRef, sessionRef, grid);
   const rendersPerSecond = useRendersPerSecond(sampledFrameCountRef);
 
-  const tileCount = GRID.columnCount * GRID.rowCount;
-  const previewRows = data ? pickPreviewRows(data, GRID) : [];
-  const graphWidthPx = GRID.columnCount * TILE_SIZE_PX + 2 * CHART_PADDING_PX;
-  const graphHeightPx = GRID.rowCount * TILE_SIZE_PX + 2 * CHART_PADDING_PX;
+  const tileCount = grid.columnCount * grid.rowCount;
+  const graphWidthPx = grid.columnCount * tileSizePx + 2 * CHART_PADDING_PX;
+  const graphHeightPx = grid.rowCount * tileSizePx + 2 * CHART_PADDING_PX;
+  const activeDetail = findActiveDetail(windowSize, tileSizePx);
+  const windowPresets = findWindowPresets(windowSize);
+  const smoothDetailLabel = `Smooth · ${SMOOTH_FRAMES_PER_SECOND} fps`;
+  const previewRows = data ? pickPreviewRows(data, grid) : [];
+
+  const selectDetail = (detail: Detail) => {
+    if (windowPresets) {
+      applyPreset({ windowSize, tileSizePx: resolveTileSizePx(windowPresets, detail) });
+    }
+  };
 
   const renderScreen = () => {
     if (gameError) {
@@ -141,6 +172,48 @@ export const DoomHeatmap = () => {
       </div>
 
       <div className={layoutStyles.controls}>
+        <div className={layoutStyles.toolbar}>
+          <div className={layoutStyles.toolbarGroup} role="group" aria-label="Size">
+            <span className={layoutStyles.toolbarLabel}>Size</span>
+            {WINDOW_PRESETS.map((presets) => (
+              <button
+                key={presets.windowSize.label}
+                className={layoutStyles.preset}
+                type="button"
+                aria-pressed={presets.windowSize.label === windowSize.label}
+                onClick={() =>
+                  applyPreset({
+                    windowSize: presets.windowSize,
+                    tileSizePx: resolveTileSizePx(presets, activeDetail ?? 'smooth'),
+                  })
+                }
+              >
+                {presets.windowSize.label}
+              </button>
+            ))}
+          </div>
+          <div className={layoutStyles.toolbarGroup} role="group" aria-label="Detail">
+            <span className={layoutStyles.toolbarLabel}>Detail</span>
+            <button
+              className={layoutStyles.preset}
+              type="button"
+              aria-pressed={activeDetail === 'smooth'}
+              onClick={() => selectDetail('smooth')}
+            >
+              {smoothDetailLabel}
+            </button>
+            <button
+              className={layoutStyles.preset}
+              type="button"
+              aria-pressed={activeDetail === 'sharp'}
+              disabled={!windowPresets?.sharp}
+              onClick={() => selectDetail('sharp')}
+            >
+              {describeSharpDetail(windowSize)}
+            </button>
+          </div>
+        </div>
+
         <ul className={layoutStyles.help}>
           {KEY_HINTS.map((hint) => (
             <li key={hint.action}>
