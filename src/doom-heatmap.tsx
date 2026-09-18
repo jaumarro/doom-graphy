@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { GraphProvider, GraphRenderer } from '@graphysdk/react';
+import { type Data, GraphProvider, GraphRenderer } from '@graphysdk/react';
 
 import type { TileGrid } from './doom-frame.utils';
 import layoutStyles from './doom-heatmap.module.css';
-import { CHART_PADDING_PX, createDoomSpec } from './doom-spec';
+import { CHART_PADDING_PX, createDoomSpec, SPEC_SNIPPET } from './doom-spec';
 import type { DoomFrame } from './doom-wasm';
 import { type DoomSession, startDoomWorker } from './start-doom-worker';
 import { useDoomKeyboard } from './use-doom-keyboard';
-import { useFrameData } from './use-frame-data';
+import { useFrameData, useRendersPerSecond } from './use-frame-data';
 
 // Not committed: GPL-2.0, embeds the shareware WAD, and is patched to play sound. Build it into this folder.
 const DOOM_WASM_URL = new URL('./doom.wasm', import.meta.url).href;
@@ -40,6 +40,24 @@ const KEY_HINTS: readonly ControlHint[] = [
   { keys: ['[', ']'], action: 'weapon' },
   { keys: ['Esc'], action: 'menu' },
 ];
+
+const DATA_PREVIEW_ROW_COUNT = 6;
+
+/** Rows for the tiles right of the screen's centre, so the live preview shows the scene rather than a black corner. */
+const pickPreviewRows = (data: Data, grid: TileGrid) => {
+  const centreIndex = Math.floor(grid.rowCount / 2) * grid.columnCount + Math.floor(grid.columnCount / 2);
+  return data.rows.slice(centreIndex, centreIndex + DATA_PREVIEW_ROW_COUNT);
+};
+
+/** What one cell of a Graphy dataset holds; `null` is a missing value. */
+type CellValue = number | string | Date | null;
+
+const formatDataValue = (value: CellValue | undefined): string => {
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+  return String(value ?? '');
+};
 
 const renderKeyCaps = (keys: readonly string[]) =>
   keys.map((key) => (
@@ -73,8 +91,11 @@ export const DoomHeatmap = () => {
 
   useDoomKeyboard(sessionRef);
   const spec = useMemo(() => createDoomSpec(GRID), []);
-  const { data } = useFrameData(frameRef, sessionRef, GRID);
+  const { data, sampledFrameCountRef } = useFrameData(frameRef, sessionRef, GRID);
+  const rendersPerSecond = useRendersPerSecond(sampledFrameCountRef);
 
+  const tileCount = GRID.columnCount * GRID.rowCount;
+  const previewRows = data ? pickPreviewRows(data, GRID) : [];
   const graphWidthPx = GRID.columnCount * TILE_SIZE_PX + 2 * CHART_PADDING_PX;
   const graphHeightPx = GRID.rowCount * TILE_SIZE_PX + 2 * CHART_PADDING_PX;
 
@@ -123,6 +144,50 @@ export const DoomHeatmap = () => {
           ))}
         </ul>
       </div>
+
+      <section className={layoutStyles.proof}>
+        <h2 className={layoutStyles.proofTitle}>Is it a real chart?</h2>
+        <p className={layoutStyles.hoodIntro}>
+          <strong>Yes</strong>. Every frame becomes {tileCount.toLocaleString('en-US')} data rows, and Graphy compiles
+          them with this spec {rendersPerSecond} times a second. Hover any tile to read its row.
+        </p>
+        <div className={layoutStyles.hoodColumns}>
+          <pre className={layoutStyles.code}>{SPEC_SNIPPET}</pre>
+          <table className={layoutStyles.dataTable}>
+            <caption>Live rows from this frame</caption>
+            <thead>
+              <tr>
+                <th>tileColumn</th>
+                <th>tileRow</th>
+                <th>pixelColor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {previewRows.map((row) => {
+                const pixelColor = formatDataValue(row.pixelColor);
+                return (
+                  <tr key={`${formatDataValue(row.tileColumn)}-${formatDataValue(row.tileRow)}`}>
+                    <td>{formatDataValue(row.tileColumn)}</td>
+                    <td>{formatDataValue(row.tileRow)}</td>
+                    <td>
+                      <span className={layoutStyles.swatch} style={{ background: pixelColor }} />
+                      {pixelColor}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className={layoutStyles.proofLinks}>
+          <a href="https://graphy.dev" target="_blank" rel="noreferrer">
+            graphy.dev
+          </a>
+          <a href="https://docs.graphy.dev" target="_blank" rel="noreferrer">
+            Read the docs
+          </a>
+        </p>
+      </section>
 
       <footer className={layoutStyles.credits}>
         <p className={layoutStyles.byline}>

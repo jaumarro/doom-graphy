@@ -50,3 +50,12 @@ export const createDoomSpec = (grid: TileGrid) =>
       content: { brandMark: { enabled: false } },
     })
   );
+
+/** The spec as the page shows it: createDoomSpec without the styling and config that hide its chrome. */
+export const SPEC_SNIPPET = `pipe(
+  createSpec({ x: 'tileColumn', y: 'tileRow', color: 'pixelColor' }),
+  geom.tile(),
+  scale.x.discrete({ domain: columnIndices }),
+  scale.y.discrete({ domain: rowIndices }),
+  scale.color.discrete(),
+)`;
