@@ -30,6 +30,7 @@ import { ChromeHeightContext, MEASURED_CHROME_SLOTS } from './measured-chrome-sl
 import { type DoomSession, startDoomWorker } from './start-doom-worker';
 import { svgPathTileRenderer } from './tile-renderers';
 import { SOUND_TOGGLE_ATTRIBUTES, useDoomAudio } from './use-doom-audio';
+import { useDoomGamepad } from './use-doom-gamepad';
 import { useDoomKeyboard } from './use-doom-keyboard';
 import { useFrameData, useRendersPerSecond } from './use-frame-data';
 
@@ -59,6 +60,15 @@ const KEY_HINTS: readonly ControlHint[] = [
   { keys: ['Esc'], action: 'menu' },
 ];
 
+const GAMEPAD_HINTS: readonly ControlHint[] = [
+  { keys: ['L stick'], action: 'move' },
+  { keys: ['R stick'], action: 'turn' },
+  { keys: ['RT'], action: 'fire' },
+  { keys: ['A'], action: 'use' },
+  { keys: ['▢', '△'], action: 'weapon' },
+  { keys: ['Start'], action: 'menu' },
+];
+
 const DATA_PREVIEW_ROW_COUNT = 6;
 
 const resolveTileGrid = (windowSize: WindowSize, tileSizePx: number): TileGrid => ({
@@ -72,6 +82,13 @@ const resolveChromeBandPx = (heightPx: number, gapPx: number) => {
     return 0;
   }
   return heightPx + gapPx;
+};
+
+const describeGamepadStatus = (connectedGamepadName: string | null) => {
+  if (connectedGamepadName === null) {
+    return 'Gamepad compatible';
+  }
+  return `${connectedGamepadName} connected`;
 };
 
 const describeSoundState = (isAudioUnlocked: boolean, isMuted: boolean) => {
@@ -115,6 +132,16 @@ const renderKeyCaps = (keys: readonly string[]) =>
     </kbd>
   ));
 
+const GamepadIcon = () => (
+  <svg className={layoutStyles.gamepadIcon} viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="currentColor"
+      fillRule="evenodd"
+      d="M7 6h10a5 5 0 0 1 4.9 6l-.9 4.6a2.5 2.5 0 0 1-4.4 1.1L14.4 15H9.6l-2.2 2.7A2.5 2.5 0 0 1 3 16.6L2.1 12A5 5 0 0 1 7 6Zm-.5 3v1.75H4.75v1.5H6.5V14H8v-1.75h1.75v-1.5H8V9H6.5Zm10 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm2.25 2.25a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"
+    />
+  </svg>
+);
+
 /** The demo page: DOOM runs in a worker and every frame it draws is rendered as a Graphy heatmap. */
 export const DoomHeatmap = () => {
   const [windowSize, setWindowSize] = useState<WindowSize>(DEFAULT_PRESET.windowSize);
@@ -155,6 +182,7 @@ export const DoomHeatmap = () => {
   }, []);
 
   useDoomKeyboard(sessionRef);
+  const connectedGamepadName = useDoomGamepad(sessionRef);
   const grid = useMemo(() => resolveTileGrid(windowSize, tileSizePx), [windowSize, tileSizePx]);
   const spec = useMemo(() => createDoomSpec(grid, chartType, tileSizePx), [grid, chartType, tileSizePx]);
   const { data, sampledFrameCountRef } = useFrameData(frameRef, sessionRef, grid);
@@ -172,6 +200,7 @@ export const DoomHeatmap = () => {
   const activeDetail = findActiveDetail(windowSize, tileSizePx);
   const windowPresets = findWindowPresets(windowSize);
   const smoothDetailLabel = `Smooth · ${SMOOTH_FRAMES_PER_SECOND} fps`;
+  const controlHints = connectedGamepadName === null ? KEY_HINTS : GAMEPAD_HINTS;
   const previewRows = data ? pickPreviewRows(data, grid) : [];
 
   const selectDetail = (detail: Detail) => {
@@ -275,7 +304,7 @@ export const DoomHeatmap = () => {
         </div>
 
         <ul className={layoutStyles.help}>
-          {KEY_HINTS.map((hint) => (
+          {controlHints.map((hint) => (
             <li key={hint.action}>
               {renderKeyCaps(hint.keys)}
               {hint.action}
@@ -284,6 +313,10 @@ export const DoomHeatmap = () => {
         </ul>
 
         <div className={layoutStyles.statusLine}>
+          <span className={layoutStyles.gamepadStatus} data-connected={connectedGamepadName !== null}>
+            <GamepadIcon />
+            {describeGamepadStatus(connectedGamepadName)}
+          </span>
           <button
             {...SOUND_TOGGLE_ATTRIBUTES}
             className={layoutStyles.soundToggle}
