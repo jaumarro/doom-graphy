@@ -1,9 +1,18 @@
 import { createContext, type PointerEvent, type ReactNode, useContext, useMemo, useState } from 'react';
 
-import { type Data, DefaultTooltip, type TooltipSlotProps } from '@graphysdk/react';
+import {
+  type Data,
+  DefaultTooltip,
+  type SceneLayer,
+  type TooltipSlotProps,
+  useSceneSelector,
+  useStyleReaders,
+} from '@graphysdk/react';
+import type { Observation } from '@graphysdk/viz-engine';
 
 import type { TileGrid } from './doom-frame.utils';
 import layoutStyles from './doom-heatmap.module.css';
+import type { ColorEncoding } from './doom-themes';
 
 const FULL_TURN = Math.PI * 2;
 // Graphy's radial scale stops short of the rim: its last ring ends at 1/1.075 of the disk's radius.
@@ -15,7 +24,10 @@ interface HoveredTile {
 }
 
 interface LiveTile extends HoveredTile {
-  pixelColor: string;
+  /** Where the tile sits in the frame's rows, and so in the chart layer's observations. */
+  rowIndex: number;
+  colorField: ColorEncoding['field'];
+  colorValue: string | number;
 }
 
 interface PanelPoint {
@@ -59,6 +71,7 @@ interface LiveTileProviderProps {
   grid: TileGrid;
   tileSizePx: number;
   isPolar: boolean;
+  colorField: ColorEncoding['field'];
   panelLeftPx: number;
   panelTopPx: number;
   children: ReactNode;
@@ -73,6 +86,7 @@ export const LiveTileProvider = ({
   grid,
   tileSizePx,
   isPolar,
+  colorField,
   panelLeftPx,
   panelTopPx,
   children,
@@ -100,12 +114,13 @@ export const LiveTileProvider = ({
     if (!hoveredTile) {
       return null;
     }
-    const observation = data.rows[hoveredTile.row * grid.columnCount + hoveredTile.column];
-    if (typeof observation?.pixelColor !== 'string') {
+    const rowIndex = hoveredTile.row * grid.columnCount + hoveredTile.column;
+    const colorValue = data.rows[rowIndex]?.[colorField];
+    if (typeof colorValue !== 'string' && typeof colorValue !== 'number') {
       return null;
     }
-    return { ...hoveredTile, pixelColor: observation.pixelColor };
-  }, [data, grid.columnCount, hoveredTile]);
+    return { ...hoveredTile, rowIndex, colorField, colorValue };
+  }, [data, grid.columnCount, hoveredTile, colorField]);
 
   return (
     <div
@@ -118,29 +133,61 @@ export const LiveTileProvider = ({
   );
 };
 
-/**
- * Graphy's own tooltip body, with the same single row in every chart type: the hovered tile's position and its colour
- * in the frame on screen now, beside a square swatch.
- */
-export const LiveTileTooltip = ({ content }: TooltipSlotProps) => {
-  const liveTile = useContext(LiveTileContext);
-  if (!liveTile) {
+interface LiveTileTooltipBodyProps extends TooltipSlotProps {
+  liveTile: LiveTile;
+  layer: SceneLayer;
+}
+
+/** The chart has one layer: the tiles, or the points of the radial chart. */
+const selectTileLayer = (scene: { layers: readonly SceneLayer[] }) => scene.layers[0] ?? null;
+
+/** The hovered tile's observation. A filtered layer holds fewer rows, so the frame's row index is only a first guess. */
+const findTileObservation = (layer: SceneLayer, liveTile: LiveTile) => {
+  const isHoveredTile = (observation: Observation) =>
+    observation.tileColumn === liveTile.column && observation.tileRow === liveTile.row;
+  const indexedObservation = layer.data.getAt(liveTile.rowIndex);
+  if (indexedObservation && isHoveredTile(indexedObservation)) {
+    return indexedObservation;
+  }
+  return layer.data.findFirst(isHoveredTile);
+};
+
+/** Reads the swatch from the scene Graphy compiled for the frame on screen, so it is the color the theme painted. */
+const LiveTileTooltipBody = ({ content, liveTile, layer }: LiveTileTooltipBodyProps) => {
+  const styleReaders = useStyleReaders(layer);
+  const observation = findTileObservation(layer, liveTile);
+  // A tile the theme filtered out isn't drawn, so there is nothing to describe.
+  if (!observation) {
     return null;
   }
+  const swatchColor = styleReaders.get('color', observation);
   const liveContent = {
     ...content,
     header: `x ${liveTile.column} · y ${liveTile.row}`,
     rows: [
       {
-        key: 'pixelColor',
+        key: liveTile.colorField,
         geom: 'tile',
-        label: 'pixelColor',
-        value: liveTile.pixelColor,
-        swatchColor: liveTile.pixelColor,
+        label: liveTile.colorField,
+        value: String(liveTile.colorValue),
+        swatchColor,
         swatchLineType: 'solid' as const,
         isPrimary: true,
       },
     ],
   };
   return <DefaultTooltip content={liveContent} />;
+};
+
+/**
+ * Graphy's own tooltip body, with the same single row in every chart type: the hovered tile's position and the value
+ * its color comes from in the frame on screen now, beside a square swatch.
+ */
+export const LiveTileTooltip = (props: TooltipSlotProps) => {
+  const liveTile = useContext(LiveTileContext);
+  const layer = useSceneSelector(selectTileLayer);
+  if (!liveTile || !layer) {
+    return null;
+  }
+  return <LiveTileTooltipBody {...props} liveTile={liveTile} layer={layer} />;
 };

@@ -1,6 +1,7 @@
 import { config, coord, createSpec, geom, pipe, scale, style, styles } from '@graphysdk/react';
 
 import type { TileGrid } from './doom-frame.utils';
+import { resolveColorEncoding, resolveRowFilter, resolveTooltipColors, type ThemeName } from './doom-themes';
 
 // Set here rather than left to the engine's defaults, because the page adds them to the chart's size to keep tiles
 // exactly their size in pixels.
@@ -23,12 +24,16 @@ const listIndices = (count: number) => Array.from({ length: count }, (_unused, i
 
 const listIndicesDescending = (count: number) => Array.from({ length: count }, (_unused, index) => count - 1 - index);
 
-const createBaseSpec = (grid: TileGrid, tileSizePx: number) =>
-  pipe(
-    createSpec({ x: 'tileColumn', y: 'tileRow', color: 'pixelColor' }),
+const createBaseSpec = (grid: TileGrid, tileSizePx: number, theme: ThemeName) => {
+  const colorEncoding = resolveColorEncoding(theme);
+  const tooltipColors = resolveTooltipColors(theme);
+  const rowFilter = resolveRowFilter(theme);
+  const rowFilterItems = rowFilter ? [rowFilter.transform] : [];
+  return pipe(
+    createSpec({ x: 'tileColumn', y: 'tileRow', color: colorEncoding.field }),
+    ...rowFilterItems,
     scale.x.discrete({ domain: listIndices(grid.columnCount) }),
-    // No range: each hex string passes straight through as the mark's fill.
-    scale.color.discrete(),
+    colorEncoding.colorScale,
     styles({
       // Both borders inset the panel by 1px, which would make tiles fractionally narrower than the tile size.
       defaults: [
@@ -38,15 +43,15 @@ const createBaseSpec = (grid: TileGrid, tileSizePx: number) =>
         style.panelBorder({ strokeWidth: 0 }),
         style.geom.point({ size: tileSizePx, borderWidth: 0 }),
         style.tooltip({
-          background: '#1c1a17',
-          borderColor: '#6b6258',
+          background: tooltipColors.background,
+          borderColor: tooltipColors.border,
           borderWidth: 2,
           borderRadius: 0,
           shadow: 'none',
         }),
-        style.tooltip.heading({ fontFamily: DOOM_FONT_STACK, fontSize: 18, textColor: '#ffcc33' }),
-        style.tooltip.label({ fontFamily: TERMINAL_FONT_STACK, textColor: '#b89c6d' }),
-        style.tooltip.value({ fontFamily: TERMINAL_FONT_STACK, textColor: '#eadbb6' }),
+        style.tooltip.heading({ fontFamily: DOOM_FONT_STACK, fontSize: 18, textColor: tooltipColors.heading }),
+        style.tooltip.label({ fontFamily: TERMINAL_FONT_STACK, textColor: tooltipColors.label }),
+        style.tooltip.value({ fontFamily: TERMINAL_FONT_STACK, textColor: tooltipColors.value }),
       ],
       // Hovering a mark would otherwise fade every other one.
       overrides: [style.geom({ alpha: 1 }, { state: 'dimmed' })],
@@ -61,10 +66,14 @@ const createBaseSpec = (grid: TileGrid, tileSizePx: number) =>
       content: { brandMark: { enabled: true, placement: 'footer', variant: 'full' } },
     })
   );
+};
 
-/** The Graphy spec for DOOM's screen: x and y are tile positions and the colour is the pixel, drawn as `chartType`. */
-export const createDoomSpec = (grid: TileGrid, chartType: ChartType, tileSizePx: number) => {
-  const baseSpec = createBaseSpec(grid, tileSizePx);
+/**
+ * The Graphy spec for DOOM's screen: x and y are tile positions and `theme` picks how the pixel becomes a color,
+ * drawn as `chartType`.
+ */
+export const createDoomSpec = (grid: TileGrid, chartType: ChartType, tileSizePx: number, theme: ThemeName) => {
+  const baseSpec = createBaseSpec(grid, tileSizePx, theme);
   switch (chartType) {
     case 'heatmap':
       return pipe(
@@ -88,16 +97,28 @@ const MARK_SNIPPETS: Record<ChartType, string> = {
   radial: "geom.point(),\n  coord.polar({ theta: 'x' }),",
 };
 
-const buildSpecSnippet = (chartType: ChartType) => `pipe(
-  createSpec({ x: 'tileColumn', y: 'tileRow', color: 'pixelColor' }),
+// Builder snippets sit one level inside pipe(), so each of their lines gains that indent.
+const indentInPipe = (snippet: string) => snippet.replaceAll('\n', '\n  ');
+
+/** The pipe() line a theme's row filter adds, or nothing when it draws every row. */
+const buildRowFilterLine = (theme: ThemeName) => {
+  const rowFilter = resolveRowFilter(theme);
+  if (!rowFilter) {
+    return '';
+  }
+  return `\n  ${indentInPipe(rowFilter.snippet)},`;
+};
+
+/** The spec as the page shows it: createDoomSpec without the styling and config that hide its chrome. */
+export const buildSpecSnippet = (chartType: ChartType, theme: ThemeName) => {
+  const colorEncoding = resolveColorEncoding(theme);
+  const colorScaleSnippet = indentInPipe(colorEncoding.snippet);
+  const rowFilterLine = buildRowFilterLine(theme);
+  return `pipe(
+  createSpec({ x: 'tileColumn', y: 'tileRow', color: '${colorEncoding.field}' }),${rowFilterLine}
   ${MARK_SNIPPETS[chartType]}
   scale.x.discrete({ domain: columnIndices }),
   scale.y.discrete({ domain: rowIndices }),
-  scale.color.discrete(),
+  ${colorScaleSnippet},
 )`;
-
-/** Each chart type's spec as the page shows it: createDoomSpec without the styling and config that hide its chrome. */
-export const SPEC_SNIPPETS: Record<ChartType, string> = {
-  heatmap: buildSpecSnippet('heatmap'),
-  radial: buildSpecSnippet('radial'),
 };

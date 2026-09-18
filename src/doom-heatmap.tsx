@@ -16,14 +16,15 @@ import {
   type WindowSize,
 } from './doom-presets';
 import {
+  buildSpecSnippet,
   CHART_FOOTER_GAP_PX,
   CHART_HEADER_GAP_PX,
   CHART_PADDING_PX,
   CHART_TYPES,
   type ChartType,
   createDoomSpec,
-  SPEC_SNIPPETS,
 } from './doom-spec';
+import { resolveColorEncoding, type ThemeName, THEMES } from './doom-themes';
 import type { DoomFrame } from './doom-wasm';
 import { LiveTileProvider, LiveTileTooltip } from './live-tile-tooltip';
 import { ChromeHeightContext, MEASURED_CHROME_SLOTS } from './measured-chrome-slots';
@@ -70,6 +71,24 @@ const GAMEPAD_HINTS: readonly ControlHint[] = [
 ];
 
 const DATA_PREVIEW_ROW_COUNT = 6;
+
+// The chart type and theme live in the URL, so a shared link opens the same view.
+const CHART_URL_PARAM = 'chart';
+const THEME_URL_PARAM = 'theme';
+
+const isChartType = (value: string | null): value is ChartType => CHART_TYPES.some((option) => option.type === value);
+
+const isThemeName = (value: string | null): value is ThemeName => THEMES.some((option) => option.name === value);
+
+const readUrlChartType = (): ChartType => {
+  const value = new URLSearchParams(window.location.search).get(CHART_URL_PARAM);
+  return isChartType(value) ? value : 'heatmap';
+};
+
+const readUrlTheme = (): ThemeName => {
+  const value = new URLSearchParams(window.location.search).get(THEME_URL_PARAM);
+  return isThemeName(value) ? value : 'original';
+};
 
 const resolveTileGrid = (windowSize: WindowSize, tileSizePx: number): TileGrid => ({
   columnCount: Math.floor(windowSize.widthPx / tileSizePx),
@@ -146,7 +165,8 @@ const GamepadIcon = () => (
 export const DoomHeatmap = () => {
   const [windowSize, setWindowSize] = useState<WindowSize>(DEFAULT_PRESET.windowSize);
   const [tileSizePx, setTileSizePx] = useState(DEFAULT_PRESET.tileSizePx);
-  const [chartType, setChartType] = useState<ChartType>('heatmap');
+  const [chartType, setChartType] = useState<ChartType>(readUrlChartType);
+  const [theme, setTheme] = useState<ThemeName>(readUrlTheme);
   const [gameError, setGameError] = useState<string | null>(null);
   const [headerHeightPx, setHeaderHeightPx] = useState(0);
   const [footerHeightPx, setFooterHeightPx] = useState(0);
@@ -176,6 +196,13 @@ export const DoomHeatmap = () => {
     };
   }, [handleAudioEvent]);
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set(CHART_URL_PARAM, chartType);
+    url.searchParams.set(THEME_URL_PARAM, theme);
+    window.history.replaceState(null, '', url);
+  }, [chartType, theme]);
+
   const applyPreset = useCallback((preset: Preset) => {
     setWindowSize(preset.windowSize);
     setTileSizePx(preset.tileSizePx);
@@ -184,7 +211,7 @@ export const DoomHeatmap = () => {
   useDoomKeyboard(sessionRef);
   const connectedGamepadName = useDoomGamepad(sessionRef);
   const grid = useMemo(() => resolveTileGrid(windowSize, tileSizePx), [windowSize, tileSizePx]);
-  const spec = useMemo(() => createDoomSpec(grid, chartType, tileSizePx), [grid, chartType, tileSizePx]);
+  const spec = useMemo(() => createDoomSpec(grid, chartType, tileSizePx, theme), [grid, chartType, tileSizePx, theme]);
   const { data, sampledFrameCountRef } = useFrameData(frameRef, sessionRef, grid);
   const rendersPerSecond = useRendersPerSecond(sampledFrameCountRef);
 
@@ -223,6 +250,7 @@ export const DoomHeatmap = () => {
           grid={grid}
           tileSizePx={tileSizePx}
           isPolar={chartType === 'radial'}
+          colorField={resolveColorEncoding(theme).field}
           panelLeftPx={CHART_PADDING_PX}
           panelTopPx={CHART_PADDING_PX + resolveChromeBandPx(headerHeightPx, CHART_HEADER_GAP_PX)}
         >
@@ -335,22 +363,38 @@ export const DoomHeatmap = () => {
           <strong>Yes</strong>. Every frame becomes {tileCount.toLocaleString('en-US')} data rows, and Graphy compiles
           them with this spec {rendersPerSecond} times a second. Hover any tile to read its row.
         </p>
-        <div className={layoutStyles.toolbarGroup} role="group" aria-label="Chart">
-          <span className={layoutStyles.toolbarLabel}>Chart</span>
-          {CHART_TYPES.map((option) => (
-            <button
-              key={option.type}
-              className={layoutStyles.preset}
-              type="button"
-              aria-pressed={option.type === chartType}
-              onClick={() => setChartType(option.type)}
-            >
-              {option.label}
-            </button>
-          ))}
+        <div className={layoutStyles.toolbar}>
+          <div className={layoutStyles.toolbarGroup} role="group" aria-label="Chart">
+            <span className={layoutStyles.toolbarLabel}>Chart</span>
+            {CHART_TYPES.map((option) => (
+              <button
+                key={option.type}
+                className={layoutStyles.preset}
+                type="button"
+                aria-pressed={option.type === chartType}
+                onClick={() => setChartType(option.type)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <div className={layoutStyles.toolbarGroup} role="group" aria-label="Look">
+            <span className={layoutStyles.toolbarLabel}>Look</span>
+            {THEMES.map((option) => (
+              <button
+                key={option.name}
+                className={layoutStyles.preset}
+                type="button"
+                aria-pressed={option.name === theme}
+                onClick={() => setTheme(option.name)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
         <div className={layoutStyles.hoodColumns}>
-          <pre className={layoutStyles.code}>{SPEC_SNIPPETS[chartType]}</pre>
+          <pre className={layoutStyles.code}>{buildSpecSnippet(chartType, theme)}</pre>
           <table className={layoutStyles.dataTable}>
             <caption>Live rows from this frame</caption>
             <thead>
@@ -358,6 +402,7 @@ export const DoomHeatmap = () => {
                 <th>tileColumn</th>
                 <th>tileRow</th>
                 <th>pixelColor</th>
+                <th>luminance</th>
               </tr>
             </thead>
             <tbody>
@@ -371,6 +416,7 @@ export const DoomHeatmap = () => {
                       <span className={layoutStyles.swatch} style={{ background: pixelColor }} />
                       {pixelColor}
                     </td>
+                    <td>{formatDataValue(row.luminance)}</td>
                   </tr>
                 );
               })}
