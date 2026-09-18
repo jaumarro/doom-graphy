@@ -15,6 +15,7 @@
     "postinstall": "node scripts/fetch-doom-assets.js"
   },
   "dependencies": {
+    "@fontsource/teko": "5.3.0",
     "@graphysdk/react": "1.9.0-beta.1789480282040",
     "@graphysdk/viz-engine": "1.9.0-beta.1789480282040",
     "libadlmidi-js": "2.2.0",
