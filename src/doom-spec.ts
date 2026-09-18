@@ -1,4 +1,4 @@
-import { config, createSpec, geom, pipe, scale, style, styles } from '@graphysdk/react';
+import { config, coord, createSpec, geom, pipe, scale, style, styles } from '@graphysdk/react';
 
 import type { TileGrid } from './doom-frame.utils';
 
@@ -6,19 +6,25 @@ import type { TileGrid } from './doom-frame.utils';
 // exactly their size in pixels.
 export const CHART_PADDING_PX = 16;
 
+export type ChartType = 'heatmap' | 'radial';
+
+export const CHART_TYPES: ReadonlyArray<{ readonly type: ChartType; readonly label: string }> = [
+  { type: 'heatmap', label: 'Heatmap' },
+  { type: 'radial', label: 'Radial' },
+];
+
 // The page's own faces, loaded by its stylesheet, so the chart's text matches the page around it.
 const DOOM_FONT_STACK = "'DOOM 2016 Text', Impact, sans-serif";
 const TERMINAL_FONT_STACK = "'Courier New', ui-monospace, monospace";
 
 const listIndices = (count: number) => Array.from({ length: count }, (_unused, index) => index);
 
-/** The Graphy spec for DOOM's screen: x and y are tile positions and the colour is the pixel, drawn as tiles. */
-export const createDoomSpec = (grid: TileGrid) =>
+const listIndicesDescending = (count: number) => Array.from({ length: count }, (_unused, index) => count - 1 - index);
+
+const createBaseSpec = (grid: TileGrid, tileSizePx: number) =>
   pipe(
     createSpec({ x: 'tileColumn', y: 'tileRow', color: 'pixelColor' }),
-    geom.tile({ dataLabels: { showDataLabels: false } }),
     scale.x.discrete({ domain: listIndices(grid.columnCount) }),
-    scale.y.discrete({ domain: listIndices(grid.rowCount) }),
     // No range: each hex string passes straight through as the mark's fill.
     scale.color.discrete(),
     styles({
@@ -26,6 +32,7 @@ export const createDoomSpec = (grid: TileGrid) =>
       defaults: [
         style.graph({ padding: CHART_PADDING_PX, borderWidth: 0, background: '#0b0908', fontFamily: DOOM_FONT_STACK }),
         style.panelBorder({ strokeWidth: 0 }),
+        style.geom.point({ size: tileSizePx, borderWidth: 0 }),
         style.tooltip({
           background: '#1c1a17',
           borderColor: '#6b6258',
@@ -41,6 +48,7 @@ export const createDoomSpec = (grid: TileGrid) =>
       overrides: [style.geom({ alpha: 1 }, { state: 'dimmed' })],
     }),
     config({
+      // Hidden ticks matter for the radial chart too: Graphy insets a polar disk by its widest rim label.
       axes: {
         x: { isVisible: false, grid: { isVisible: false }, ticks: { isVisible: false } },
         y: { isVisible: false, grid: { isVisible: false }, ticks: { isVisible: false } },
@@ -51,11 +59,42 @@ export const createDoomSpec = (grid: TileGrid) =>
     })
   );
 
-/** The spec as the page shows it: createDoomSpec without the styling and config that hide its chrome. */
-export const SPEC_SNIPPET = `pipe(
+/** The Graphy spec for DOOM's screen: x and y are tile positions and the colour is the pixel, drawn as `chartType`. */
+export const createDoomSpec = (grid: TileGrid, chartType: ChartType, tileSizePx: number) => {
+  const baseSpec = createBaseSpec(grid, tileSizePx);
+  switch (chartType) {
+    case 'heatmap':
+      return pipe(
+        baseSpec,
+        geom.tile({ dataLabels: { showDataLabels: false } }),
+        scale.y.discrete({ domain: listIndices(grid.rowCount) })
+      );
+    case 'radial':
+      // Points draw the first row of a discrete y nearest the origin, so the rows run in reverse to put row 0 on the rim.
+      return pipe(
+        baseSpec,
+        geom.point(),
+        scale.y.discrete({ domain: listIndicesDescending(grid.rowCount) }),
+        coord.polar({ theta: 'x' })
+      );
+  }
+};
+
+const MARK_SNIPPETS: Record<ChartType, string> = {
+  heatmap: 'geom.tile(),',
+  radial: "geom.point(),\n  coord.polar({ theta: 'x' }),",
+};
+
+const buildSpecSnippet = (chartType: ChartType) => `pipe(
   createSpec({ x: 'tileColumn', y: 'tileRow', color: 'pixelColor' }),
-  geom.tile(),
+  ${MARK_SNIPPETS[chartType]}
   scale.x.discrete({ domain: columnIndices }),
   scale.y.discrete({ domain: rowIndices }),
   scale.color.discrete(),
 )`;
+
+/** Each chart type's spec as the page shows it: createDoomSpec without the styling and config that hide its chrome. */
+export const SPEC_SNIPPETS: Record<ChartType, string> = {
+  heatmap: buildSpecSnippet('heatmap'),
+  radial: buildSpecSnippet('radial'),
+};

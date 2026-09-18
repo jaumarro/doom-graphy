@@ -4,7 +4,7 @@ import { type Data, GraphProvider, GraphRenderer } from '@graphysdk/react';
 
 import type { TileGrid } from './doom-frame.utils';
 import layoutStyles from './doom-heatmap.module.css';
-import { CHART_PADDING_PX, createDoomSpec, SPEC_SNIPPET } from './doom-spec';
+import { CHART_PADDING_PX, CHART_TYPES, type ChartType, createDoomSpec, SPEC_SNIPPETS } from './doom-spec';
 import type { DoomFrame } from './doom-wasm';
 import { type DoomSession, startDoomWorker } from './start-doom-worker';
 import { useDoomKeyboard } from './use-doom-keyboard';
@@ -68,6 +68,7 @@ const renderKeyCaps = (keys: readonly string[]) =>
 
 /** The demo page: DOOM runs in a worker and every frame it draws is rendered as a Graphy heatmap. */
 export const DoomHeatmap = () => {
+  const [chartType, setChartType] = useState<ChartType>('heatmap');
   const [gameError, setGameError] = useState<string | null>(null);
   const frameRef = useRef<DoomFrame | null>(null);
   const sessionRef = useRef<DoomSession | null>(null);
@@ -90,7 +91,7 @@ export const DoomHeatmap = () => {
   }, []);
 
   useDoomKeyboard(sessionRef);
-  const spec = useMemo(() => createDoomSpec(GRID), []);
+  const spec = useMemo(() => createDoomSpec(GRID, chartType, TILE_SIZE_PX), [chartType]);
   const { data, sampledFrameCountRef } = useFrameData(frameRef, sessionRef, GRID);
   const rendersPerSecond = useRendersPerSecond(sampledFrameCountRef);
 
@@ -151,8 +152,22 @@ export const DoomHeatmap = () => {
           <strong>Yes</strong>. Every frame becomes {tileCount.toLocaleString('en-US')} data rows, and Graphy compiles
           them with this spec {rendersPerSecond} times a second. Hover any tile to read its row.
         </p>
+        <div className={layoutStyles.toolbarGroup} role="group" aria-label="Chart">
+          <span className={layoutStyles.toolbarLabel}>Chart</span>
+          {CHART_TYPES.map((option) => (
+            <button
+              key={option.type}
+              className={layoutStyles.preset}
+              type="button"
+              aria-pressed={option.type === chartType}
+              onClick={() => setChartType(option.type)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
         <div className={layoutStyles.hoodColumns}>
-          <pre className={layoutStyles.code}>{SPEC_SNIPPET}</pre>
+          <pre className={layoutStyles.code}>{SPEC_SNIPPETS[chartType]}</pre>
           <table className={layoutStyles.dataTable}>
             <caption>Live rows from this frame</caption>
             <thead>
