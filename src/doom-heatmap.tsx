@@ -7,6 +7,7 @@ import layoutStyles from './doom-heatmap.module.css';
 import { CHART_PADDING_PX, CHART_TYPES, type ChartType, createDoomSpec, SPEC_SNIPPETS } from './doom-spec';
 import type { DoomFrame } from './doom-wasm';
 import { type DoomSession, startDoomWorker } from './start-doom-worker';
+import { svgPathTileRenderer } from './tile-renderers';
 import { useDoomKeyboard } from './use-doom-keyboard';
 import { useFrameData, useRendersPerSecond } from './use-frame-data';
 
@@ -15,6 +16,9 @@ const DOOM_WASM_URL = new URL('./doom.wasm', import.meta.url).href;
 
 // Quitting DOOM from its menu leads here.
 const GRAPHY_URL = 'https://graphy.dev';
+
+// Graphy freezes a provider's renderer registry when it mounts, so this array must keep its identity.
+const TILE_RENDERER_PLUGINS = [svgPathTileRenderer];
 
 // 160×100 = 16,000 tiles.
 const WINDOW_WIDTH_PX = 640;
@@ -112,6 +116,7 @@ export const DoomHeatmap = () => {
         input={spec}
         data={data}
         colorScheme="dark"
+        plugins={TILE_RENDERER_PLUGINS}
         onError={(errors) => console.error('[graphy] compile failed', errors)}
       >
         <GraphRenderer sizing={{ mode: 'fixed', width: graphWidthPx, height: graphHeightPx }} animation={false} />
