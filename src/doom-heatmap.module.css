@@ -58,6 +58,8 @@
   display: grid;
   justify-items: center;
   gap: 20px;
+  /* Half the page gap: the controls belong to the screen above them. */
+  margin-top: -36px;
 }
 
 .toolbar {
