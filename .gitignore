@@ -1,0 +1,10 @@
+node_modules
+dist
+.DS_Store
+
+# GPL-2.0 binary with the DOOM shareware WAD embedded: fetched locally, never committed.
+src/doom.wasm
+# Its GPL corresponding source, published next to it on the deployed site.
+public/source/
+# DOOM 2016 by HK Fonts: freeware for non-commercial use only, so it stays out of the repository.
+src/fonts/doom-2016-text.ttf
