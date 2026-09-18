@@ -17,6 +17,7 @@ import {
 } from './doom-presets';
 import { CHART_PADDING_PX, CHART_TYPES, type ChartType, createDoomSpec, SPEC_SNIPPETS } from './doom-spec';
 import type { DoomFrame } from './doom-wasm';
+import { LiveTileProvider, LiveTileTooltip } from './live-tile-tooltip';
 import { type DoomSession, startDoomWorker } from './start-doom-worker';
 import { svgPathTileRenderer } from './tile-renderers';
 import { useDoomKeyboard } from './use-doom-keyboard';
@@ -30,6 +31,8 @@ const GRAPHY_URL = 'https://graphy.dev';
 
 // Graphy freezes a provider's renderer registry when it mounts, so this array must keep its identity.
 const TILE_RENDERER_PLUGINS = [svgPathTileRenderer];
+
+const GRAPH_SLOTS = { Tooltip: LiveTileTooltip };
 
 interface ControlHint {
   keys: readonly string[];
@@ -143,15 +146,28 @@ export const DoomHeatmap = () => {
       return <div className={layoutStyles.message}>Loading DOOM…</div>;
     }
     return (
-      <GraphProvider
-        input={spec}
+      <LiveTileProvider
         data={data}
-        colorScheme="dark"
-        plugins={TILE_RENDERER_PLUGINS}
-        onError={(errors) => console.error('[graphy] compile failed', errors)}
+        grid={grid}
+        tileSizePx={tileSizePx}
+        isPolar={chartType === 'radial'}
+        panelLeftPx={CHART_PADDING_PX}
+        panelTopPx={CHART_PADDING_PX}
       >
-        <GraphRenderer sizing={{ mode: 'fixed', width: graphWidthPx, height: graphHeightPx }} animation={false} />
-      </GraphProvider>
+        <GraphProvider
+          input={spec}
+          data={data}
+          colorScheme="dark"
+          plugins={TILE_RENDERER_PLUGINS}
+          onError={(errors) => console.error('[graphy] compile failed', errors)}
+        >
+          <GraphRenderer
+            sizing={{ mode: 'fixed', width: graphWidthPx, height: graphHeightPx }}
+            slots={GRAPH_SLOTS}
+            animation={false}
+          />
+        </GraphProvider>
+      </LiveTileProvider>
     );
   };
 
