@@ -288,6 +288,38 @@ export const DoomHeatmap = () => {
       </div>
 
       <div className={layoutStyles.controls}>
+        <ul className={layoutStyles.help}>
+          {controlHints.map((hint) => (
+            <li key={hint.action}>
+              {renderKeyCaps(hint.keys)}
+              {hint.action}
+            </li>
+          ))}
+        </ul>
+
+        <div className={layoutStyles.statusLine}>
+          <span className={layoutStyles.gamepadStatus} data-connected={connectedGamepadName !== null}>
+            <GamepadIcon />
+            {describeGamepadStatus(connectedGamepadName)}
+          </span>
+          <button
+            {...SOUND_TOGGLE_ATTRIBUTES}
+            className={layoutStyles.soundToggle}
+            type="button"
+            aria-pressed={isAudioUnlocked && !isMuted}
+            onClick={toggleSound}
+          >
+            {describeSoundState(isAudioUnlocked, isMuted)}
+          </button>
+        </div>
+      </div>
+
+      <section className={layoutStyles.proof}>
+        <h2 className={layoutStyles.proofTitle}>Is it a real chart?</h2>
+        <p className={layoutStyles.hoodIntro}>
+          <strong>Yes</strong>. Every frame becomes {tileCount.toLocaleString('en-US')} data rows, and Graphy compiles
+          them with this spec {rendersPerSecond} times a second. Hover any tile to read its row.
+        </p>
         <div className={layoutStyles.toolbar}>
           <div className={layoutStyles.toolbarGroup} role="group" aria-label="Size">
             <span className={layoutStyles.toolbarLabel}>Size</span>
@@ -329,39 +361,6 @@ export const DoomHeatmap = () => {
             </button>
           </div>
         </div>
-
-        <ul className={layoutStyles.help}>
-          {controlHints.map((hint) => (
-            <li key={hint.action}>
-              {renderKeyCaps(hint.keys)}
-              {hint.action}
-            </li>
-          ))}
-        </ul>
-
-        <div className={layoutStyles.statusLine}>
-          <span className={layoutStyles.gamepadStatus} data-connected={connectedGamepadName !== null}>
-            <GamepadIcon />
-            {describeGamepadStatus(connectedGamepadName)}
-          </span>
-          <button
-            {...SOUND_TOGGLE_ATTRIBUTES}
-            className={layoutStyles.soundToggle}
-            type="button"
-            aria-pressed={isAudioUnlocked && !isMuted}
-            onClick={toggleSound}
-          >
-            {describeSoundState(isAudioUnlocked, isMuted)}
-          </button>
-        </div>
-      </div>
-
-      <section className={layoutStyles.proof}>
-        <h2 className={layoutStyles.proofTitle}>Is it a real chart?</h2>
-        <p className={layoutStyles.hoodIntro}>
-          <strong>Yes</strong>. Every frame becomes {tileCount.toLocaleString('en-US')} data rows, and Graphy compiles
-          them with this spec {rendersPerSecond} times a second. Hover any tile to read its row.
-        </p>
         <div className={layoutStyles.toolbar}>
           <div className={layoutStyles.toolbarGroup} role="group" aria-label="Chart">
             <span className={layoutStyles.toolbarLabel}>Chart</span>
