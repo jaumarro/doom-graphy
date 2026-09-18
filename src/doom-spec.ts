@@ -16,8 +16,8 @@ export const CHART_TYPES: ReadonlyArray<{ readonly type: ChartType; readonly lab
   { type: 'radial', label: 'Radial' },
 ];
 
-// The page's own faces, loaded by its stylesheet, so the chart's text matches the page around it.
-const DOOM_FONT_STACK = "'DOOM 2016 Text', Impact, sans-serif";
+// The page's own faces, loaded by main.tsx, so the chart's text matches the page around it.
+const DOOM_FONT_STACK = 'Teko, Impact, sans-serif';
 const TERMINAL_FONT_STACK = "'Courier New', ui-monospace, monospace";
 
 const listIndices = (count: number) => Array.from({ length: count }, (_unused, index) => index);

@@ -276,10 +276,7 @@ export const DoomHeatmap = () => {
     <div className={layoutStyles.page}>
       <div className={layoutStyles.hero}>
         <header className={layoutStyles.header}>
-          {/* The title font draws its DOOM logo for the "doomlogo" ligature. */}
-          <h1 className={layoutStyles.title} aria-label="Doom">
-            <span aria-hidden="true">doomlogo</span>
-          </h1>
+          <h1 className={layoutStyles.title}>DOOM</h1>
           <p className={layoutStyles.subtitle}>Can a Graphy chart run it?</p>
         </header>
 
@@ -458,11 +455,11 @@ export const DoomHeatmap = () => {
             doomgeneric
           </a>
           , running the DOOM shareware episode by id Software. Music through libADLMIDI (LGPL). Title font:{' '}
-          <a href="https://www.fontspace.com/doom-2016-font-f43672" target="_blank" rel="noreferrer">
-            DOOM 2016 by HK Fonts
-          </a>
-          . DOOM is a registered trademark of ZeniMax Media Inc. This demo is not affiliated with or endorsed by id
-          Software or ZeniMax Media.
+          <a href="https://fonts.google.com/specimen/Teko" target="_blank" rel="noreferrer">
+            Teko
+          </a>{' '}
+          (SIL OFL) . DOOM is a registered trademark of ZeniMax Media Inc. This demo is not affiliated with or endorsed
+          by id Software or ZeniMax Media.
         </p>
       </footer>
     </div>

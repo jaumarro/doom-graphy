@@ -1,3 +1,6 @@
+import '@fontsource/teko/500.css';
+import '@fontsource/teko/600.css';
+import '@fontsource/teko/700.css';
 import './global.css';
 
 import { StrictMode } from 'react';

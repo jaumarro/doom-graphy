@@ -1,9 +1,3 @@
-@font-face {
-  font-family: 'DOOM 2016 Text';
-  src: url('./fonts/doom-2016-text.ttf') format('truetype');
-  font-display: swap;
-}
-
 .page {
   min-height: 100vh;
   display: grid;
@@ -35,13 +29,11 @@
 
 .title {
   margin: 0;
-  font-family: 'DOOM 2016 Text', Impact, Haettenschweiler, 'Arial Narrow Bold', 'Arial Black', sans-serif;
-  font-weight: normal;
+  font-family: Teko, Impact, Haettenschweiler, 'Arial Narrow Bold', 'Arial Black', sans-serif;
+  font-weight: 700;
   font-size: 220px;
   line-height: 0.88;
-  /* Any letter spacing stops browsers forming the ligature that draws the logo. */
-  letter-spacing: 0;
-  font-variant-ligatures: common-ligatures;
+  letter-spacing: 0.02em;
   background: linear-gradient(#ffe36e 0%, #ffa000 35%, #d42300 68%, #5c0700 100%);
   background-clip: text;
   color: transparent;
@@ -52,7 +44,8 @@
 .subtitle {
   margin: 0;
   color: #eadbb6;
-  font-family: 'DOOM 2016 Text', Impact, Haettenschweiler, 'Arial Narrow Bold', 'Arial Black', sans-serif;
+  font-family: Teko, Impact, Haettenschweiler, 'Arial Narrow Bold', 'Arial Black', sans-serif;
+  font-weight: 500;
   font-size: 34px;
   letter-spacing: 2px;
   text-shadow:
@@ -216,9 +209,9 @@
 .proofTitle {
   margin: 0;
   color: #ffcc33;
-  font-family: 'DOOM 2016 Text', Impact, Haettenschweiler, 'Arial Narrow Bold', 'Arial Black', sans-serif;
+  font-family: Teko, Impact, Haettenschweiler, 'Arial Narrow Bold', 'Arial Black', sans-serif;
   font-size: 64px;
-  font-weight: normal;
+  font-weight: 600;
   letter-spacing: 2px;
   text-shadow:
     0 4px 0 #2a0400,

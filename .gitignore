@@ -6,5 +6,3 @@ dist
 # `pnpm install` downloads both from the GitHub release.
 src/doom.wasm
 public/source/
-# DOOM 2016 by HK Fonts: freeware for non-commercial use only, so it stays out of the repository.
-src/fonts/doom-2016-text.ttf
