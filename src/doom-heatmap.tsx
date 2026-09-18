@@ -15,9 +15,18 @@ import {
   WINDOW_PRESETS,
   type WindowSize,
 } from './doom-presets';
-import { CHART_PADDING_PX, CHART_TYPES, type ChartType, createDoomSpec, SPEC_SNIPPETS } from './doom-spec';
+import {
+  CHART_FOOTER_GAP_PX,
+  CHART_HEADER_GAP_PX,
+  CHART_PADDING_PX,
+  CHART_TYPES,
+  type ChartType,
+  createDoomSpec,
+  SPEC_SNIPPETS,
+} from './doom-spec';
 import type { DoomFrame } from './doom-wasm';
 import { LiveTileProvider, LiveTileTooltip } from './live-tile-tooltip';
+import { ChromeHeightContext, MEASURED_CHROME_SLOTS } from './measured-chrome-slots';
 import { type DoomSession, startDoomWorker } from './start-doom-worker';
 import { svgPathTileRenderer } from './tile-renderers';
 import { useDoomKeyboard } from './use-doom-keyboard';
@@ -32,7 +41,7 @@ const GRAPHY_URL = 'https://graphy.dev';
 // Graphy freezes a provider's renderer registry when it mounts, so this array must keep its identity.
 const TILE_RENDERER_PLUGINS = [svgPathTileRenderer];
 
-const GRAPH_SLOTS = { Tooltip: LiveTileTooltip };
+const GRAPH_SLOTS = { ...MEASURED_CHROME_SLOTS, Tooltip: LiveTileTooltip };
 
 interface ControlHint {
   keys: readonly string[];
@@ -55,6 +64,14 @@ const resolveTileGrid = (windowSize: WindowSize, tileSizePx: number): TileGrid =
   columnCount: Math.floor(windowSize.widthPx / tileSizePx),
   rowCount: Math.floor(windowSize.heightPx / tileSizePx),
 });
+
+/** A header or footer's height plus its gap to the panel; nothing when Graphy renders no such region. */
+const resolveChromeBandPx = (heightPx: number, gapPx: number) => {
+  if (heightPx === 0) {
+    return 0;
+  }
+  return heightPx + gapPx;
+};
 
 const describeSharpDetail = (windowSize: WindowSize) => {
   const sharp = findWindowPresets(windowSize)?.sharp;
@@ -93,6 +110,12 @@ export const DoomHeatmap = () => {
   const [tileSizePx, setTileSizePx] = useState(DEFAULT_PRESET.tileSizePx);
   const [chartType, setChartType] = useState<ChartType>('heatmap');
   const [gameError, setGameError] = useState<string | null>(null);
+  const [headerHeightPx, setHeaderHeightPx] = useState(0);
+  const [footerHeightPx, setFooterHeightPx] = useState(0);
+  const chromeHeightReporters = useMemo(
+    () => ({ reportHeaderHeight: setHeaderHeightPx, reportFooterHeight: setFooterHeightPx }),
+    []
+  );
   const frameRef = useRef<DoomFrame | null>(null);
   const sessionRef = useRef<DoomSession | null>(null);
 
@@ -125,8 +148,14 @@ export const DoomHeatmap = () => {
   const rendersPerSecond = useRendersPerSecond(sampledFrameCountRef);
 
   const tileCount = grid.columnCount * grid.rowCount;
-  const graphWidthPx = grid.columnCount * tileSizePx + 2 * CHART_PADDING_PX;
-  const graphHeightPx = grid.rowCount * tileSizePx + 2 * CHART_PADDING_PX;
+  const chartWidthPx = grid.columnCount * tileSizePx;
+  const chartHeightPx = grid.rowCount * tileSizePx;
+  const graphWidthPx = chartWidthPx + 2 * CHART_PADDING_PX;
+  const graphHeightPx =
+    chartHeightPx +
+    2 * CHART_PADDING_PX +
+    resolveChromeBandPx(headerHeightPx, CHART_HEADER_GAP_PX) +
+    resolveChromeBandPx(footerHeightPx, CHART_FOOTER_GAP_PX);
   const activeDetail = findActiveDetail(windowSize, tileSizePx);
   const windowPresets = findWindowPresets(windowSize);
   const smoothDetailLabel = `Smooth · ${SMOOTH_FRAMES_PER_SECOND} fps`;
@@ -146,28 +175,30 @@ export const DoomHeatmap = () => {
       return <div className={layoutStyles.message}>Loading DOOM…</div>;
     }
     return (
-      <LiveTileProvider
-        data={data}
-        grid={grid}
-        tileSizePx={tileSizePx}
-        isPolar={chartType === 'radial'}
-        panelLeftPx={CHART_PADDING_PX}
-        panelTopPx={CHART_PADDING_PX}
-      >
-        <GraphProvider
-          input={spec}
+      <ChromeHeightContext value={chromeHeightReporters}>
+        <LiveTileProvider
           data={data}
-          colorScheme="dark"
-          plugins={TILE_RENDERER_PLUGINS}
-          onError={(errors) => console.error('[graphy] compile failed', errors)}
+          grid={grid}
+          tileSizePx={tileSizePx}
+          isPolar={chartType === 'radial'}
+          panelLeftPx={CHART_PADDING_PX}
+          panelTopPx={CHART_PADDING_PX + resolveChromeBandPx(headerHeightPx, CHART_HEADER_GAP_PX)}
         >
-          <GraphRenderer
-            sizing={{ mode: 'fixed', width: graphWidthPx, height: graphHeightPx }}
-            slots={GRAPH_SLOTS}
-            animation={false}
-          />
-        </GraphProvider>
-      </LiveTileProvider>
+          <GraphProvider
+            input={spec}
+            data={data}
+            colorScheme="dark"
+            plugins={TILE_RENDERER_PLUGINS}
+            onError={(errors) => console.error('[graphy] compile failed', errors)}
+          >
+            <GraphRenderer
+              sizing={{ mode: 'fixed', width: graphWidthPx, height: graphHeightPx }}
+              slots={GRAPH_SLOTS}
+              animation={false}
+            />
+          </GraphProvider>
+        </LiveTileProvider>
+      </ChromeHeightContext>
     );
   };
 

@@ -2,9 +2,11 @@ import { config, coord, createSpec, geom, pipe, scale, style, styles } from '@gr
 
 import type { TileGrid } from './doom-frame.utils';
 
-// Set here rather than left to the engine's defaults, because the page adds it to the chart's size to keep tiles
+// Set here rather than left to the engine's defaults, because the page adds them to the chart's size to keep tiles
 // exactly their size in pixels.
 export const CHART_PADDING_PX = 16;
+export const CHART_HEADER_GAP_PX = 12;
+export const CHART_FOOTER_GAP_PX = 12;
 
 export type ChartType = 'heatmap' | 'radial';
 
@@ -31,6 +33,8 @@ const createBaseSpec = (grid: TileGrid, tileSizePx: number) =>
       // Both borders inset the panel by 1px, which would make tiles fractionally narrower than the tile size.
       defaults: [
         style.graph({ padding: CHART_PADDING_PX, borderWidth: 0, background: '#0b0908', fontFamily: DOOM_FONT_STACK }),
+        style.header({ margin: { bottom: CHART_HEADER_GAP_PX } }),
+        style.footer({ margin: { top: CHART_FOOTER_GAP_PX } }),
         style.panelBorder({ strokeWidth: 0 }),
         style.geom.point({ size: tileSizePx, borderWidth: 0 }),
         style.tooltip({
@@ -54,8 +58,7 @@ const createBaseSpec = (grid: TileGrid, tileSizePx: number) =>
         y: { isVisible: false, grid: { isVisible: false }, ticks: { isVisible: false } },
       },
       legend: { position: 'none' },
-      // The page sizes the chart to its panel exactly, so there is no footer to make room for.
-      content: { brandMark: { enabled: false } },
+      content: { brandMark: { enabled: true, placement: 'footer', variant: 'full' } },
     })
   );
 
