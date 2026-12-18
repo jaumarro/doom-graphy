@@ -39,8 +39,8 @@ pipe(
 At 960×600 with 4 px tiles that is 240 × 150 = **36,000 data points per frame**, recompiled as the game runs.
 
 → [`src/doom-spec.ts`](src/doom-spec.ts), [`src/doom-frame.utils.ts`](src/doom-frame.utils.ts) ·
-commits [`27123a8`](https://github.com/graphysdk/doom-graphy/commit/27123a811ce7b99d934af3daa7d449eee69bd043),
-[`2949d6d`](https://github.com/graphysdk/doom-graphy/commit/2949d6d7cea0918644341a423ac206a55477d0a7)
+commits [`27123a8`](https://github.com/jaumarro/doom-graphy/commit/27123a811ce7b99d934af3daa7d449eee69bd043),
+[`2949d6d`](https://github.com/jaumarro/doom-graphy/commit/2949d6d7cea0918644341a423ac206a55477d0a7)
 
 ## Same data, different chart
 
@@ -59,7 +59,7 @@ The **Radial** switch swaps the geom and the coordinate system. The rows don't c
 
 Columns become angles, rows become distance from the center, and the game keeps running in a circle.
 
-→ [`src/doom-spec.ts`](src/doom-spec.ts) · commit [`0a6e638`](https://github.com/graphysdk/doom-graphy/commit/0a6e6384d4435b1b10bdad1265bfa91fdf4e4082)
+→ [`src/doom-spec.ts`](src/doom-spec.ts) · commit [`0a6e638`](https://github.com/jaumarro/doom-graphy/commit/0a6e6384d4435b1b10bdad1265bfa91fdf4e4082)
 
 ## A custom renderer, without forking
 
@@ -92,8 +92,8 @@ own tick rate) and 36,000 at roughly 20. Measure production builds: React's deve
 to four times slower.
 
 → [`src/tile-renderers.tsx`](src/tile-renderers.tsx) · commits
-[`9e13231`](https://github.com/graphysdk/doom-graphy/commit/9e132313c44e0d966ba74c5f153a1f492001adc6),
-[`37cfc67`](https://github.com/graphysdk/doom-graphy/commit/37cfc6748303b8e71d61b955e2e3e5fe5aa23ba9)
+[`9e13231`](https://github.com/jaumarro/doom-graphy/commit/9e132313c44e0d966ba74c5f153a1f492001adc6),
+[`37cfc67`](https://github.com/jaumarro/doom-graphy/commit/37cfc6748303b8e71d61b955e2e3e5fe5aa23ba9)
 
 ## Slots: replace any piece of the chart
 
@@ -115,8 +115,8 @@ Two more slots wrap the default header and footer to measure them, so every tile
 with the "Made with Graphy" mark in place.
 
 → [`src/live-tile-tooltip.tsx`](src/live-tile-tooltip.tsx), [`src/measured-chrome-slots.tsx`](src/measured-chrome-slots.tsx) ·
-commits [`ff29a4f`](https://github.com/graphysdk/doom-graphy/commit/ff29a4fdd3e46776e005e25f67600dab020269c7),
-[`afd0914`](https://github.com/graphysdk/doom-graphy/commit/afd09141db805fb855a434aa28a41da13a95ee75)
+commits [`ff29a4f`](https://github.com/jaumarro/doom-graphy/commit/ff29a4fdd3e46776e005e25f67600dab020269c7),
+[`afd0914`](https://github.com/jaumarro/doom-graphy/commit/afd09141db805fb855a434aa28a41da13a95ee75)
 
 ## Six looks for the same frame
 
@@ -138,7 +138,7 @@ extremes. Most use `0` to `1`. Noir stops at `0.45`, where DOOM's pixels mostly 
 shadows and anything brighter clips to white. CRT keeps the original palette and filters on the frame's `scanline`
 column, so the chart's dark background shows through the missing rows.
 
-→ [`src/doom-themes.ts`](src/doom-themes.ts) · commit [`e90f5a0`](https://github.com/graphysdk/doom-graphy/commit/e90f5a092fd05b9bf474861b63c1121492b6de78)
+→ [`src/doom-themes.ts`](src/doom-themes.ts) · commit [`e90f5a0`](https://github.com/jaumarro/doom-graphy/commit/e90f5a092fd05b9bf474861b63c1121492b6de78)
 
 ## How it runs
 
@@ -157,7 +157,7 @@ other way as key presses. Sound was added with a small C bridge in the game and 
 converted from MUS to MIDI and synthesized by libADLMIDI in an AudioWorklet.
 
 → [`src/doom.worker.ts`](src/doom.worker.ts), [`src/start-doom-worker.ts`](src/start-doom-worker.ts),
-[`src/doom-audio.ts`](src/doom-audio.ts) · commit [`0413ca6`](https://github.com/graphysdk/doom-graphy/commit/0413ca6d520efbf17ac64b0efd15b9389fd15d34)
+[`src/doom-audio.ts`](src/doom-audio.ts) · commit [`0413ca6`](https://github.com/jaumarro/doom-graphy/commit/0413ca6d520efbf17ac64b0efd15b9389fd15d34)
 
 ## SDK APIs used
 
