@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const RELEASE_URL = 'https://github.com/graphysdk/doom-graphy/releases/download/doom-wasm-v1';
+const RELEASE_URL = 'https://github.com/jaumarro/doom-graphy/releases/download/doom-wasm-v1';
 
 const ASSETS = [
   { path: 'src/doom.wasm', sha256: '71f19433477ab688a30c64fd66ea9234604a0f17e1bfd9d024804a0d80e4b60b' },
