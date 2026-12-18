@@ -434,7 +434,7 @@ export const DoomHeatmap = () => {
       <footer className={layoutStyles.credits}>
         <p className={layoutStyles.byline}>
           Built by{' '}
-          <a href="https://www.linkedin.com/in/jaume-nicolau-prohens-9785465a/" target="_blank" rel="noreferrer">
+          <a href="https://www.linkedin.com/in/jaume-nicolau-prohens/" target="_blank" rel="noreferrer">
             Jaume Nicolau Prohens
           </a>{' '}
           at{' '}
